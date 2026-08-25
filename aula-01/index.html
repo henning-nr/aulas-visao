@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aula 01 — Introdução à Visão Computacional</title>
+  <style>
+    /* ─── Reset & base ─────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0f172a;
+      --surface:   #1e293b;
+      --surface2:  #334155;
+      --primary:   #38bdf8;
+      --accent:    #818cf8;
+      --green:     #4ade80;
+      --yellow:    #fbbf24;
+      --red:       #f87171;
+      --text:      #e2e8f0;
+      --muted:     #94a3b8;
+      --radius:    12px;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      font-size: 18px;
+      line-height: 1.6;
+      overflow: hidden;
+    }
+
+    /* ─── Deck ─────────────────────────────────────────────────── */
+    #deck {
+      width: 100vw;
+      height: 100vh;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 3rem 4rem;
+      text-align: center;
+      opacity: 0;
+      transform: translateX(60px);
+      transition: opacity .35s ease, transform .35s ease;
+      pointer-events: none;
+    }
+    .slide.active {
+      opacity: 1;
+      transform: none;
+      pointer-events: all;
+    }
+    .slide.prev {
+      opacity: 0;
+      transform: translateX(-60px);
+    }
+
+    /* ─── Typography helpers ───────────────────────────────────── */
+    h1 { font-size: clamp(1.8rem, 4vw, 3rem); font-weight: 800; color: var(--primary); line-height: 1.2; margin-bottom: 1rem; }
+    h2 { font-size: clamp(1.4rem, 3vw, 2.2rem); font-weight: 700; color: var(--primary); margin-bottom: 1rem; }
+    h3 { font-size: 1.2rem; font-weight: 600; color: var(--accent); margin-bottom: .5rem; }
+    p  { color: var(--text); max-width: 72ch; }
+    .muted { color: var(--muted); font-size: .9rem; }
+    .tag  {
+      display: inline-block;
+      background: var(--surface2);
+      border: 1px solid var(--surface2);
+      border-radius: 999px;
+      padding: .2rem .9rem;
+      font-size: .8rem;
+      color: var(--muted);
+      margin-bottom: 1.2rem;
+    }
+    .big { font-size: clamp(2.5rem, 6vw, 5rem); font-weight: 900; color: var(--primary); line-height: 1; }
+    em { color: var(--yellow); font-style: normal; }
+
+    /* ─── Cards grid ───────────────────────────────────────────── */
+    .grid {
+      display: grid;
+      gap: 1rem;
+      width: 100%;
+      max-width: 900px;
+    }
+    .grid-2 { grid-template-columns: 1fr 1fr; }
+    .grid-3 { grid-template-columns: repeat(3, 1fr); }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--surface2);
+      border-radius: var(--radius);
+      padding: 1.1rem 1.3rem;
+      text-align: left;
+    }
+    .card .icon { font-size: 1.8rem; margin-bottom: .4rem; }
+    .card p { font-size: .95rem; color: var(--muted); }
+
+    /* ─── Bullet list ──────────────────────────────────────────── */
+    .blist {
+      list-style: none;
+      text-align: left;
+      max-width: 680px;
+      width: 100%;
+    }
+    .blist li {
+      padding: .5rem .7rem;
+      display: flex;
+      align-items: flex-start;
+      gap: .7rem;
+      border-radius: 8px;
+      transition: background .2s;
+      font-size: 1rem;
+    }
+    .blist li:hover { background: var(--surface); }
+    .blist li::before {
+      content: "▸";
+      color: var(--primary);
+      flex-shrink: 0;
+      margin-top: .05rem;
+    }
+
+    /* ─── Timeline / agenda ────────────────────────────────────── */
+    .timeline { max-width: 680px; width: 100%; text-align: left; }
+    .titem {
+      display: flex;
+      gap: 1rem;
+      padding: .6rem 0;
+      border-bottom: 1px solid var(--surface2);
+      font-size: .97rem;
+      align-items: center;
+    }
+    .titem:last-child { border-bottom: none; }
+    .ttime {
+      min-width: 90px;
+      font-weight: 700;
+      color: var(--primary);
+      font-size: .9rem;
+    }
+    .ttag {
+      font-size: .75rem;
+      border-radius: 999px;
+      padding: .15rem .7rem;
+      font-weight: 600;
+    }
+    .ttag.exposi { background: #1e3a5f; color: var(--primary); }
+    .ttag.demo   { background: #2d1b6b; color: var(--accent); }
+    .ttag.quiz   { background: #1a3a1a; color: var(--green); }
+    .ttag.break  { background: #3a2500; color: var(--yellow); }
+    .ttag.ativ   { background: #3a1a1a; color: var(--red); }
+
+    /* ─── Image demo strip ─────────────────────────────────────── */
+    .demo-strip {
+      display: flex;
+      gap: 1rem;
+      max-width: 900px;
+      width: 100%;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .demo-box {
+      background: var(--surface);
+      border: 1px solid var(--surface2);
+      border-radius: var(--radius);
+      padding: 1rem;
+      text-align: center;
+      flex: 1;
+      min-width: 160px;
+    }
+    .demo-box canvas { display: block; margin: 0 auto .5rem; border-radius: 6px; }
+    .demo-box p { font-size: .8rem; color: var(--muted); }
+
+    /* ─── Quiz ──────────────────────────────────────────────────── */
+    .quiz-wrap { max-width: 700px; width: 100%; text-align: left; }
+    .quiz-question { font-size: 1.15rem; font-weight: 600; margin-bottom: 1rem; color: var(--text); }
+    .quiz-options { display: flex; flex-direction: column; gap: .6rem; }
+    .qopt {
+      background: var(--surface);
+      border: 2px solid var(--surface2);
+      border-radius: 10px;
+      padding: .75rem 1.1rem;
+      cursor: pointer;
+      transition: border-color .2s, background .2s;
+      font-size: .97rem;
+      user-select: none;
+    }
+    .qopt:hover { border-color: var(--primary); }
+    .qopt.correct { border-color: var(--green); background: #0f2a1a; color: var(--green); }
+    .qopt.wrong   { border-color: var(--red);   background: #2a0f0f; color: var(--red);   }
+    .quiz-feedback { margin-top: 1rem; font-size: .95rem; min-height: 1.4rem; font-weight: 600; }
+    .quiz-nav { margin-top: 1.2rem; display: flex; gap: .8rem; }
+
+    /* ─── Code block ───────────────────────────────────────────── */
+    pre {
+      background: #0d1117;
+      border: 1px solid var(--surface2);
+      border-radius: var(--radius);
+      padding: 1.2rem 1.4rem;
+      font-family: 'Fira Code', 'Cascadia Code', monospace;
+      font-size: .85rem;
+      text-align: left;
+      max-width: 720px;
+      width: 100%;
+      overflow-x: auto;
+      line-height: 1.7;
+    }
+    .kw  { color: #ff79c6; }
+    .fn  { color: #50fa7b; }
+    .cm  { color: #6272a4; font-style: italic; }
+    .st  { color: #f1fa8c; }
+    .nb  { color: #bd93f9; }
+
+    /* ─── Buttons ───────────────────────────────────────────────── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: .4rem;
+      background: var(--primary);
+      color: #0f172a;
+      font-weight: 700;
+      padding: .6rem 1.4rem;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      font-size: .95rem;
+      transition: opacity .2s;
+    }
+    .btn:hover { opacity: .85; }
+    .btn.secondary {
+      background: var(--surface2);
+      color: var(--text);
+    }
+
+    /* ─── Navigation bar ───────────────────────────────────────── */
+    #nav {
+      position: fixed;
+      bottom: 1.5rem;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      background: rgba(30,41,59,.92);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--surface2);
+      border-radius: 999px;
+      padding: .5rem 1.2rem;
+      z-index: 999;
+    }
+    #nav button {
+      background: none;
+      border: none;
+      color: var(--text);
+      font-size: 1.2rem;
+      cursor: pointer;
+      padding: .2rem .5rem;
+      border-radius: 8px;
+      transition: background .15s;
+    }
+    #nav button:hover { background: var(--surface2); }
+    #nav button:disabled { opacity: .3; cursor: default; }
+    #counter { color: var(--muted); font-size: .85rem; min-width: 60px; text-align: center; }
+
+    /* ─── Progress bar ─────────────────────────────────────────── */
+    #progress-bar {
+      position: fixed;
+      top: 0; left: 0;
+      height: 3px;
+      background: var(--primary);
+      transition: width .3s ease;
+      z-index: 1000;
+    }
+
+    /* ─── Responsive ───────────────────────────────────────────── */
+    @media (max-width: 640px) {
+      .slide { padding: 2rem 1.2rem; }
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="progress-bar"></div>
+
+<div id="deck">
+
+  <!-- ══════════════════════════════════════════════════════════════
+       SLIDE 0 — CAPA
+  ═══════════════════════════════════════════════════════════════════ -->
+  <section class="slide active" id="s0">
+    <div class="tag">Visão Computacional · 7º Período CC · 2026</div>
+    <h1>Introdução à<br>Visão Computacional</h1>
+    <p style="font-size:1.1rem; color:var(--muted); max-width:50ch;">
+      Aula 01 — <em>Como ensinamos máquinas a enxergar?</em>
+    </p>
+    <p style="margin-top:2rem; color:var(--muted); font-size:.85rem;">
+      19:20 – 21:30 &nbsp;|&nbsp; Aula remota
+    </p>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       SLIDE 1 — AGENDA
+  ═══════════════════════════════════════════════════════════════════ -->
+  <section class="slide" id="s1">
+    <h2>📋 Agenda da Aula</h2>
+    <div class="timeline">
+      <div class="titem"><span class="ttime">19:20</span><span class="ttag exposi">Exposição</span> O que é Visão Computacional?</div>
+      <div class="titem"><span class="ttime">19:40</span><span class="ttag exposi">Exposição</span> Contexto histórico e aplicações reais</div>
+      <div class="titem"><span class="ttime">20:00</span><span class="ttag demo">Demo</span> Como o computador "vê" uma imagem — pixels ao vivo</div>
+      <div class="titem"><span class="ttime">20:20</span><span class="ttag quiz">Quiz</span> Dinâmica interativa — "Isso é VC ou não?"</div>
+      <div class="titem"><span class="ttime">20:35</span><span class="ttag break">Intervalo</span> ☕ 10 minutos</div>
+      <div class="titem"><span class="ttime">20:45</span><span class="ttag exposi">Exposição</span> Pipeline clássico de VC</div>
+      <div class="titem"><span class="ttime">21:00</span><span class="ttag ativ">Atividade</span> Grupo: "Projetem um sistema de VC" (10 min)</div>
+      <div class="titem"><span class="ttime">21:15</span><span class="ttag demo">Demo</span> Primeiro código — OpenCV ao vivo</div>
+      <div class="titem"><span class="ttime">21:25</span><span class="ttag quiz">Encerramento</span> Próximas aulas &amp; tarefa</div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       SLIDE 2 — O QUE É VC
+  ═══════════════════════════════════════════════════════════════════ -->
+  <section class="slide" id="s2">
+    <h2>👁️ O que é Visão Computacional?</h2>
+    <p style="font-size:1.1rem; margin-bottom:1.5rem;">
+      Área da Inteligência Artificial que <em>extrai informação e significado</em> de imagens e vídeos digitais.
+    </p>
+    <div class="grid grid-3" style="max-width:860px;">
+      <div class="card"><div class="icon">📸</div><h3>Entrada</h3><p>Imagem, vídeo, câmera em tempo real, LIDAR…</p></div>
+      <div class="card"><div class="icon">⚙️</div><h3>Processamento</h3><p>Filtros, redes neurais, modelos matemáticos</p></div>
+      <div class="card"><div class="icon">🎯</div><h3>Saída</h3><p>Classificação, detecção, segmentação, texto</p></div>
+    </div>
+    <p class="muted" style="margin-top:1.5rem;">
+      "O olho humano envia ~10 Mbps para o cérebro. Um smartphone gera ~60 fps × 12 MP. <em>Quem processa mais rápido?</em>"
+    </p>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       SLIDE 3 — ONDE VC ESTÁ?
+  ═══════════════════════════════════════════════════════════════════ -->
+  <section class="slide" id="s3">
+    <h2>🌍 Onde a VC está presente?</h2>
+    <ul class="blist">
+      <li>📱 <strong>Face ID / desbloqueio facial</strong> — reconhecimento facial em tempo real</li>
+      <li>🚗 <strong>Carros autônomos</strong> — detectar faixas, pedestres, semáforos</li>
+      <li>🏥 <strong>Diagnóstico médico</strong> — tumores em radiografias, retinopatia em fundoscopia</li>
+      <li>🛒 <strong>Amazon Go</strong> — checkout sem caixas (rastreamento de objetos)</li>
+      <li>🌱 <strong>Agronegócio</strong> — drones detectando doenças em plantações</li>
+      <li>🎮 <strong>Games &amp; AR</strong> — rastreamento de mãos, body tracking (Kinect, Meta Quest)</li>
+      <li>🔍 <strong>Pesquisa visual</strong> — Google Lens, Pinterest Lens</li>
+    </ul>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       SLIDE 4 — HISTÓRIA RÁPIDA
+  ═══════════════════════════════════════════════════════════════════ -->
+  <section class="slide" id="s4">
+    <h2>⏳ Uma linha do tempo relâmpago</h2>
+    <div class="grid grid-2" style="max-width:820px; text-align:left;">
+      <div class="card"><span class="ttag exposi" style="margin-bottom:.5rem;">1966</span><h3>MIT Summer Vision Project</h3><p>Objetivo: resolver visão em <em>um verão</em>. Spoiler: não resolveram.</p></div>
+      <div class="card"><span class="ttag exposi" style="margin-bottom:.5rem;">1980s</span><h3>Filtros e geometria</h3><p>Algoritmos de bordas (Canny, Sobel), câmeras esteio.</p></div>
+      <div class="card"><span class="ttag demo" style="margin-bottom:.5rem;">1998</span><h3>LeNet — CNNs surgem</h3><p>Yann LeCun treina a primeira rede convolucional para reconhecer dígitos (MNIST).</p></div>
+      <div class="card"><span class="ttag ativ" style="margin-bottom:.5rem;">2012</span><h3>AlexNet — virada histórica</h3><p>Top-5 error de 26% → <em>15%</em> em ImageNet. A era do Deep Learning começa.</p></div>
+      <div class="card"><span class="ttag quiz" style="margin-bottom:.5rem;">2015+</span><h3>YOLO, ResNet, GANs</h3><p>Detecção em tempo real, redes cada vez mais profundas, geração de imagens.</p></div>
+      <div class="card"><span class="ttag break" style="margin-bottom:.5rem;">Hoje</span><h3>Foundation Models</h3><p>SAM (Meta), DINO, GPT-4o — VC multimodal e zero-shot.</p></div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       SLIDE 5 — DEMO: PIXELS
+  ═══════════════════════════════════════════════════════════════════ -->
+  <section class="slide" id="s5">
+    <h2>🔬 Demo: Como o computador vê uma imagem</h2>
+    <p class="muted" style="margin-bottom:1.2rem;">Cada pixel é apenas um número (ou 3 números: R, G, B). Passe o mouse!</p>
+    <div class="demo-strip">
+      <div class="demo-box">
+        <canvas id="cvOrig" width="200" height="200"></canvas>
+        <p>Original (RGB)</p>
+      </div>
+      <div class="demo-box">
+        <canvas id="cvGray" width="200" height="200"></canvas>
+        <p>Escala de cinza</p>
+      </div>
+      <div class="demo-box">
+        <canvas id="cvEdge" width="200" height="200"></canvas>
+        <p>Bordas (Sobel simplificado)</p>
+      </div>
+    </div>
+    <p id="pixelInfo" class="muted" style="margin-top:1rem; font-size:.85rem; font-family:monospace;">
+      Passe o mouse sobre as imagens para ver os valores dos pixels →
+    </p>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       SLIDE 6 — QUIZ DINÂMICO
+  ═══════════════════════════════════════════════════════════════════ -->
+  <section class="slide" id="s6">
+    <h2>🎯 Quiz — "Isso é Visão Computacional?"</h2>
+    <div class="quiz-wrap" id="quizRoot"></div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       SLIDE 7 — PIPELINE
+  ═══════════════════════════════════════════════════════════════════ -->
+  <section class="slide" id="s7">
+    <h2>⚙️ Pipeline Clássico de VC</h2>
+    <div class="grid" style="grid-template-columns:repeat(5,1fr); max-width:900px; gap:.6rem;">
+      <div class="card" style="text-align:center;">
+        <div class="icon">📷</div>
+        <h3 style="font-size:.9rem;">Aquisição</h3>
+        <p style="font-size:.8rem;">Câmera, scanner, satélite…</p>
+      </div>
+      <div class="card" style="text-align:center;">
+        <div class="icon">🧹</div>
+        <h3 style="font-size:.9rem;">Pré-proc.</h3>
+        <p style="font-size:.8rem;">Ruído, iluminação, resize</p>
+      </div>
+      <div class="card" style="text-align:center;">
+        <div class="icon">🔍</div>
+        <h3 style="font-size:.9rem;">Segmentação</h3>
+        <p style="font-size:.8rem;">Separar objetos de fundo</p>
+      </div>
+      <div class="card" style="text-align:center;">
+        <div class="icon">📐</div>
+        <h3 style="font-size:.9rem;">Extração</h3>
+        <p style="font-size:.8rem;">Características: bordas, textura</p>
+      </div>
+      <div class="card" style="text-align:center;">
+        <div class="icon">🧠</div>
+        <h3 style="font-size:.9rem;">Interpretação</h3>
+        <p style="font-size:.8rem;">Classificação, detecção</p>
+      </div>
+    </div>
+    <p class="muted" style="margin-top:1.5rem; font-size:.9rem;">
+      Cada etapa será tema de uma aula específica. Hoje estamos no <em>nível 0: entender o contexto</em>.
+    </p>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       SLIDE 8 — ATIVIDADE EM GRUPO
+  ═══════════════════════════════════════════════════════════════════ -->
+  <section class="slide" id="s8">
+    <h2>👥 Atividade em Grupo (10 min)</h2>
+    <div class="card" style="max-width:680px; text-align:left; border-color: var(--accent);">
+      <p style="font-size:1rem; color:var(--text); margin-bottom:1rem;">
+        Formem grupos de 3-4 pessoas. Cada grupo vai <strong>projetar (no papel/miro/doc)</strong>
+        um sistema de Visão Computacional para um dos cenários abaixo:
+      </p>
+      <ul class="blist" style="margin-bottom:0;">
+        <li>🏫 <strong>A</strong> — Sistema de chamada automática por reconhecimento facial em uma escola pública</li>
+        <li>🌿 <strong>B</strong> — App que identifica doenças em folhas de plantas por foto</li>
+        <li>🚦 <strong>C</strong> — Câmera de trânsito que detecta veículos com faixa irregular</li>
+        <li>♿ <strong>D</strong> — Assistente que descreve o ambiente para pessoas com deficiência visual</li>
+      </ul>
+    </div>
+    <p style="margin-top:1rem; font-size:.9rem; color:var(--muted);">
+      Respondam: <em>Qual a entrada? Qual o processamento? Qual a saída? Qual o maior desafio?</em>
+    </p>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       SLIDE 9 — PRIMEIRO CÓDIGO
+  ═══════════════════════════════════════════════════════════════════ -->
+  <section class="slide" id="s9">
+    <h2>💻 Primeiro Código — OpenCV + Python</h2>
+    <pre><span class="kw">import</span> cv2
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+
+<span class="cm"># Carregar uma imagem em escala de cinza</span>
+img = cv2.<span class="fn">imread</span>(<span class="st">'foto.jpg'</span>, cv2.IMREAD_GRAYSCALE)
+
+<span class="cm"># Ver as dimensões (linhas, colunas)</span>
+<span class="fn">print</span>(<span class="st">f"Shape: {img.shape}"</span>)       <span class="cm"># ex: (480, 640)</span>
+<span class="fn">print</span>(<span class="st">f"Pixels: {img.size}"</span>)        <span class="cm"># ex: 307200</span>
+<span class="fn">print</span>(<span class="st">f"Pixel [100,200]: {img[100,200]}"</span>)  <span class="cm"># ex: 173</span>
+
+<span class="cm"># Detectar bordas com Canny</span>
+bordas = cv2.<span class="fn">Canny</span>(img, threshold1=<span class="nb">50</span>, threshold2=<span class="nb">150</span>)
+
+<span class="cm"># Exibir</span>
+cv2.<span class="fn">imshow</span>(<span class="st">'Original'</span>, img)
+cv2.<span class="fn">imshow</span>(<span class="st">'Bordas'</span>, bordas)
+cv2.<span class="fn">waitKey</span>(<span class="nb">0</span>)</pre>
+    <p class="muted" style="font-size:.85rem; margin-top:.8rem;">
+      Instale: <code style="background:var(--surface); padding:.1rem .4rem; border-radius:4px;">pip install opencv-python numpy</code>
+    </p>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       SLIDE 10 — AMBIENTE DE DESENVOLVIMENTO
+  ═══════════════════════════════════════════════════════════════════ -->
+  <section class="slide" id="s10">
+    <h2>🛠️ Configurando o Ambiente</h2>
+    <div class="grid grid-2" style="max-width:800px;">
+      <div class="card" style="text-align:left;">
+        <h3>🐍 Opção Local</h3>
+        <pre style="padding:.7rem; font-size:.8rem; margin-top:.5rem;"><span class="cm"># Python 3.10+</span>
+pip install opencv-python
+pip install numpy matplotlib
+pip install jupyter</pre>
+        <p style="font-size:.85rem; margin-top:.5rem;">IDE: VS Code + extensão Python</p>
+      </div>
+      <div class="card" style="text-align:left;">
+        <h3>☁️ Opção Nuvem (recomendado)</h3>
+        <p style="font-size:.9rem; margin-top:.4rem;">
+          <strong>Google Colab</strong> — grátis, já tem GPU, zero instalação:<br>
+          <a href="https://colab.research.google.com" style="color:var(--primary);" target="_blank">colab.research.google.com</a>
+        </p>
+        <pre style="padding:.7rem; font-size:.8rem; margin-top:.5rem;"><span class="cm"># No Colab, opencv já vem instalado</span>
+<span class="kw">import</span> cv2
+<span class="fn">print</span>(cv2.__version__)</pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       SLIDE 11 — PLANEJAMENTO DA DISCIPLINA
+  ═══════════════════════════════════════════════════════════════════ -->
+  <section class="slide" id="s11">
+    <h2>📆 Planejamento da Disciplina</h2>
+    <div class="grid grid-2" style="max-width:820px; text-align:left;">
+      <div class="card"><h3>Bloco 1 — Fundamentos</h3><ul class="blist" style="margin:0;"><li>Aula 01: Introdução (hoje)</li><li>Aula 02: Imagens digitais e pixels</li><li>Aula 03: Pré-processamento</li><li>Aula 04: Detecção de bordas</li></ul></div>
+      <div class="card"><h3>Bloco 2 — Processamento</h3><ul class="blist" style="margin:0;"><li>Aula 05: Morfologia matemática</li><li>Aula 06: Segmentação</li><li>Aula 07: Descritores (HOG/ORB)</li></ul></div>
+      <div class="card"><h3>Bloco 3 — Aprendizado Profundo</h3><ul class="blist" style="margin:0;"><li>Aula 08: CNNs do zero</li><li>Aula 09: Transfer learning</li><li>Aula 10: Detecção de objetos</li></ul></div>
+      <div class="card"><h3>Bloco 4 — Projeto</h3><ul class="blist" style="margin:0;"><li>Aula 11: VC em tempo real</li><li>Aula 12: Apresentação de projetos</li></ul></div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       SLIDE 12 — TAREFA / ENCERRAMENTO
+  ═══════════════════════════════════════════════════════════════════ -->
+  <section class="slide" id="s12">
+    <h2>✅ Para a Próxima Aula</h2>
+    <ul class="blist" style="margin-bottom:1.5rem;">
+      <li>📦 Instale Python + OpenCV (local ou Colab)</li>
+      <li>📖 Leia: <em>"Digital Image Processing" — Gonzalez, Cap. 1</em> (ou slides equivalentes)</li>
+      <li>💡 Traga um exemplo real onde você já <em>usou</em> VC sem perceber (print de tela ou link)</li>
+    </ul>
+    <div class="card" style="max-width:600px; border-color:var(--green); text-align:left;">
+      <h3 style="color:var(--green);">🔗 Recursos da aula</h3>
+      <p>Repositório: <a href="https://github.com/henning-nr/aulas-visao" style="color:var(--primary);" target="_blank">github.com/henning-nr/aulas-visao</a></p>
+      <p>Colab template: será disponibilizado no repositório antes da Aula 02</p>
+    </div>
+    <p style="margin-top:2rem; font-size:1.3rem; font-weight:700; color:var(--primary);">
+      Boa aula a todos! 🚀
+    </p>
+  </section>
+
+</div><!-- /#deck -->
+
+<!-- ─── Navigation ────────────────────────────────────────────── -->
+<nav id="nav">
+  <button id="btnPrev" onclick="go(-1)" title="Anterior (←)">◀</button>
+  <span id="counter">1 / 13</span>
+  <button id="btnNext" onclick="go(1)"  title="Próximo (→)">▶</button>
+</nav>
+
+<!-- ─── Scripts ───────────────────────────────────────────────── -->
+<script>
+/* ────────────────── Slide navigation ─────────────────────────── */
+const slides  = Array.from(document.querySelectorAll('.slide'));
+const total   = slides.length;
+let   current = 0;
+
+function go(dir) {
+  const next = current + dir;
+  if (next < 0 || next >= total) return;
+  slides[current].classList.remove('active');
+  slides[current].classList.add('prev');
+  setTimeout(() => slides[current].classList.remove('prev'), 400);
+  current = next;
+  slides[current].classList.add('active');
+  updateNav();
+  if (current === 5) initPixelDemo();
+  if (current === 6) initQuiz();
+}
+
+function updateNav() {
+  document.getElementById('counter').textContent = `${current + 1} / ${total}`;
+  document.getElementById('btnPrev').disabled = current === 0;
+  document.getElementById('btnNext').disabled = current === total - 1;
+  const pct = ((current) / (total - 1)) * 100;
+  document.getElementById('progress-bar').style.width = pct + '%';
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown')  go(1);
+  if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')    go(-1);
+});
+updateNav();
+
+/* ────────────────── Pixel demo (Slide 5) ─────────────────────── */
+function initPixelDemo() {
+  if (document.getElementById('cvOrig')._done) return;
+  document.getElementById('cvOrig')._done = true;
+
+  const W = 200, H = 200;
+  const origCtx = document.getElementById('cvOrig').getContext('2d');
+  const grayCtx = document.getElementById('cvGray').getContext('2d');
+  const edgeCtx = document.getElementById('cvEdge').getContext('2d');
+
+  // Draw a colourful synthetic "image"
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const r = Math.round(255 * (x / W));
+      const g = Math.round(255 * (y / H));
+      const b = Math.round(128 + 127 * Math.sin((x + y) * 0.1));
+      origCtx.fillStyle = `rgb(${r},${g},${b})`;
+      origCtx.fillRect(x, y, 1, 1);
+    }
+  }
+
+  // Grayscale
+  const origData = origCtx.getImageData(0, 0, W, H).data;
+  const grayImg  = grayCtx.createImageData(W, H);
+  for (let i = 0; i < origData.length; i += 4) {
+    const v = Math.round(0.299 * origData[i] + 0.587 * origData[i+1] + 0.114 * origData[i+2]);
+    grayImg.data[i] = grayImg.data[i+1] = grayImg.data[i+2] = v;
+    grayImg.data[i+3] = 255;
+  }
+  grayCtx.putImageData(grayImg, 0, 0);
+
+  // Sobel-ish edge detection
+  const gray = [];
+  for (let i = 0; i < origData.length; i += 4) {
+    gray.push(Math.round(0.299*origData[i] + 0.587*origData[i+1] + 0.114*origData[i+2]));
+  }
+  const edgeImg = edgeCtx.createImageData(W, H);
+  for (let y = 1; y < H-1; y++) {
+    for (let x = 1; x < W-1; x++) {
+      const idx = y*W + x;
+      const gx = -gray[idx-W-1] + gray[idx-W+1] - 2*gray[idx-1] + 2*gray[idx+1] - gray[idx+W-1] + gray[idx+W+1];
+      const gy = -gray[idx-W-1] - 2*gray[idx-W] - gray[idx-W+1] + gray[idx+W-1] + 2*gray[idx+W] + gray[idx+W+1];
+      const mag = Math.min(255, Math.round(Math.sqrt(gx*gx + gy*gy)));
+      const off = (y*W + x) * 4;
+      edgeImg.data[off] = edgeImg.data[off+1] = edgeImg.data[off+2] = mag;
+      edgeImg.data[off+3] = 255;
+    }
+  }
+  edgeCtx.putImageData(edgeImg, 0, 0);
+
+  // Hover info
+  const info = document.getElementById('pixelInfo');
+  function attachHover(canvas, label, dataArr) {
+    canvas.addEventListener('mousemove', e => {
+      const rect = canvas.getBoundingClientRect();
+      const x = Math.floor((e.clientX - rect.left) * (W / rect.width));
+      const y = Math.floor((e.clientY - rect.top)  * (H / rect.height));
+      if (x < 0 || y < 0 || x >= W || y >= H) return;
+      if (label === 'Original (RGB)') {
+        const i = (y*W + x)*4;
+        info.textContent = `${label} · pixel (${x}, ${y}) → R:${origData[i]} G:${origData[i+1]} B:${origData[i+2]}`;
+      } else if (label === 'Cinza') {
+        const v = gray[y*W + x];
+        info.textContent = `${label} · pixel (${x}, ${y}) → valor: ${v}`;
+      } else {
+        const i = (y*W + x)*4;
+        info.textContent = `${label} · pixel (${x}, ${y}) → magnitude: ${dataArr[i]}`;
+      }
+    });
+  }
+  attachHover(document.getElementById('cvOrig'), 'Original (RGB)', origData);
+  attachHover(document.getElementById('cvGray'), 'Cinza', null);
+  attachHover(document.getElementById('cvEdge'), 'Borda', edgeImg.data);
+}
+
+/* ────────────────── Quiz (Slide 6) ───────────────────────────── */
+const quizData = [
+  {
+    q: "1. Um sistema que identifica o número de pessoas em uma fila de banco pela câmera de segurança usa Visão Computacional?",
+    options: ["Sim, detecta e conta objetos (pessoas) em imagens em tempo real.", "Não, isso é apenas análise de dados.", "Só seria VC se usasse câmera 3D.", "Depende do hardware utilizado."],
+    correct: 0,
+    explain: "✅ Correto! Detectar e contar objetos em imagens é tarefa clássica de VC."
+  },
+  {
+    q: "2. Reconhecimento de voz (ex: Siri, Alexa) é Visão Computacional?",
+    options: ["Sim, pois envolve inteligência artificial.", "Não — VC trabalha com imagens/vídeos. Isso é Processamento de Linguagem Natural + Reconhecimento de Fala.", "Sim, se a câmera ler os lábios junto.", "Depende da resolução do microfone."],
+    correct: 1,
+    explain: "✅ Correto! Voz ≠ imagem. Siri usa NLP/ASR, não VC (a menos que leia lábios, o que é uma área diferente)."
+  },
+  {
+    q: "3. Um filtro do Instagram que coloca orelhas de cachorro no rosto usa VC?",
+    options: ["Não, é só um filtro de fotografia.", "Sim — usa detecção de pontos faciais (landmarks) sobre imagens em tempo real.", "Só se rodasse no servidor.", "Não, os filtros são imagens estáticas sobrepostas."],
+    correct: 1,
+    explain: "✅ Correto! Face filters usam VC para localizar olhos, nariz, boca e alinhar a sobreposição."
+  },
+  {
+    q: "4. Qual item abaixo NÃO é uma aplicação de Visão Computacional?",
+    options: ["Detecção de tumores em ressonância magnética", "Autocompletar de texto no teclado do celular", "Inspeção de defeitos em peças na linha de produção", "Leitura automática de número de placas veiculares"],
+    correct: 1,
+    explain: "✅ Correto! Autocompletar de texto usa NLP (modelos de linguagem), não imagens."
+  },
+  {
+    q: "5. Uma câmera térmica que detecta febre em pessoas usa Visão Computacional?",
+    options: ["Não, câmeras térmicas são aparelhos médicos.", "Sim — processa imagens (infravermelho) para identificar regiões de calor e detectar rostos.", "Só se usasse câmera RGB normal junto.", "Câmeras térmicas não geram imagens digitais."],
+    correct: 1,
+    explain: "✅ Correto! Imagens térmicas são imagens digitais. Processar e interpretar essas imagens é Visão Computacional."
+  }
+];
+
+let qIdx = 0;
+let answered = false;
+
+function initQuiz() {
+  qIdx = 0;
+  renderQuestion();
+}
+
+function renderQuestion() {
+  if (qIdx >= quizData.length) {
+    document.getElementById('quizRoot').innerHTML = `
+      <div style="text-align:center; padding:2rem;">
+        <div class="big" style="margin-bottom:1rem;">🏆</div>
+        <h3 style="color:var(--green); font-size:1.4rem;">Quiz concluído!</h3>
+        <p class="muted" style="margin-top:.5rem;">Bom trabalho! Continue para o próximo tópico.</p>
+        <button class="btn" style="margin-top:1.5rem;" onclick="qIdx=0;renderQuestion()">Recomeçar</button>
+      </div>`;
+    return;
+  }
+  answered = false;
+  const d = quizData[qIdx];
+  document.getElementById('quizRoot').innerHTML = `
+    <div class="quiz-question">${d.q}</div>
+    <div class="quiz-options">
+      ${d.options.map((o, i) => `<div class="qopt" onclick="answer(${i})">${o}</div>`).join('')}
+    </div>
+    <div class="quiz-feedback" id="qfeedback"></div>
+    <div class="quiz-nav">
+      <button class="btn secondary" onclick="answer(-1)" id="btnSkip">Pular</button>
+      <span class="muted" style="align-self:center;">${qIdx+1} / ${quizData.length}</span>
+    </div>`;
+}
+
+function answer(idx) {
+  if (answered) return;
+  answered = true;
+  const d = quizData[qIdx];
+  const opts = document.querySelectorAll('.qopt');
+  opts.forEach((el, i) => {
+    if (i === d.correct) el.classList.add('correct');
+    else if (i === idx && idx !== d.correct) el.classList.add('wrong');
+  });
+  const fb = document.getElementById('qfeedback');
+  fb.style.color = (idx === d.correct) ? 'var(--green)' : 'var(--red)';
+  fb.textContent = (idx === d.correct) ? d.explain : `❌ ${d.explain}`;
+  document.getElementById('btnSkip').textContent = 'Próxima →';
+  document.getElementById('btnSkip').onclick = () => { qIdx++; renderQuestion(); };
+}
+</script>
+
+</body>
+</html>
